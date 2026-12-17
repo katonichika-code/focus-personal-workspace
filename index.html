@@ -1,0 +1,250 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Focus — 個人タスク管理</title><meta name="description" content="個人タスクの一覧、ボード、週間カレンダー"><style>
+:root {
+  color-scheme: light;
+  --bg:#ffffff; --side:#f7f7f8; --text:#202124; --muted:#64686f;
+  --quiet:#686c75; --line:#e5e7eb; --hover:#f3f4f5; --selected:#edf0f4;
+  --ink:#18191c; --blue:#245ad0; --blue-soft:#e8efff; --amber:#96620c;
+  --green:#24724f; --danger:#b34b3b; --shadow:0 16px 48px #171c2524;
+  --ease:cubic-bezier(.2,.75,.25,1);
+  --row-height:44px; --page-inset:24px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;
+  font-size:16px; font-synthesis-weight:auto;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{height:100dvh;color:var(--text);background:var(--bg);font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;vertical-align:middle}
+.app{display:grid;grid-template-columns:214px minmax(0,1fr);height:100%}
+.side{background:var(--side);border-right:1px solid var(--line);padding:18px 12px 12px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px 26px;font-weight:680;font-size:19px;letter-spacing:-.65px}
+.mark{display:grid;place-items:center;width:30px;height:30px;background:var(--ink);color:#fff;border-radius:9px}
+.mark svg{width:19px;height:19px;stroke-width:1.8}
+.section{margin:25px 10px 7px;color:var(--muted);font-size:12px;font-weight:600}
+.nav{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:8px;min-height:40px;padding:8px 10px;line-height:1.5;color:#494c53;transition:background .15s ease}
+.nav.active{background:#e9eaec;color:var(--text);font-weight:650}
+.nav:hover{background:#eceef0}
+.nav .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+.dot{height:9px;width:9px;border-radius:50%;display:inline-block;flex:none}
+.sidefoot{margin-top:auto;padding-top:18px}
+.data-menu{border-top:1px solid var(--line);padding-top:7px}
+.data-menu summary{display:flex;align-items:center;gap:10px;padding:10px;cursor:pointer;list-style:none;color:var(--muted);font-size:13px;border-radius:7px}
+.data-menu summary::-webkit-details-marker{display:none}
+.data-menu summary:hover{background:#eceef0}
+.data-menu summary .data-chevron{margin-left:auto;transition:transform .18s var(--ease)}
+.data-menu[open] summary .data-chevron{transform:rotate(90deg)}
+.data-menu .nav{font-size:13px;padding-left:13px}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{min-height:72px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:12px var(--page-inset) 8px;gap:12px}
+.top h1{font-size:24px;font-weight:670;line-height:1.3;letter-spacing:-.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topactions,.actions,.inline{display:flex;align-items:center;gap:8px}
+.top .inline{min-width:0}
+.icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;color:#575a62;flex:none;transition:transform .18s var(--ease),background .15s ease,box-shadow .18s var(--ease)}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--ink);color:#fff;border-radius:999px;padding:9px 17px;min-height:39px;font-size:14px;font-weight:620;white-space:nowrap;flex:none;transition:transform .2s var(--ease),background .15s ease,box-shadow .2s var(--ease)}
+.primary svg{width:18px;height:18px}
+.header{padding:0 var(--page-inset);flex:none}
+.tabs{display:flex;gap:23px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tab{display:flex;gap:7px;align-items:center;padding:10px 1px 11px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;font-size:14px;transition:color .15s ease}
+.tab.active{border-bottom-color:var(--ink);color:var(--text);font-weight:650}
+.tab:hover{color:var(--text)}
+.tab svg{width:16px;height:16px}
+.toolbar{padding:12px var(--page-inset);display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
+.search{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 11px;min-height:38px;width:250px;color:var(--muted);background:var(--bg);transition:border-color .15s,box-shadow .15s}
+.search:focus-within{border-color:#7d9be6;box-shadow:0 0 0 3px #245ad013}
+.search input{border:0;background:transparent;width:100%;min-width:0;outline:none!important;font-size:14px}
+.search svg{width:17px;height:17px}
+.search kbd{color:var(--quiet);font-size:12px;white-space:nowrap;font-family:inherit}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;min-height:38px;padding:8px 11px;background:white;white-space:nowrap;font-size:14px;transition:background .15s ease,border .15s ease,transform .18s var(--ease)}
+.pill svg{width:16px;height:16px;flex:none}
+.pill select{appearance:none;border:0;background:transparent;padding:0 20px 0 0;outline:none;max-width:145px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%2364686f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right center}
+.spacer{flex:1}
+.muted{color:var(--muted)}
+.workspace{display:flex;flex:1;min-height:0;min-width:0;border-top:1px solid var(--line);position:relative}
+.view{flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#c9cbd1 transparent;scrollbar-width:thin;position:relative;scroll-padding-top:39px;-webkit-overflow-scrolling:touch}
+.view:focus-visible{outline-offset:-3px}
+.list{min-width:820px;width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.list thead th{height:39px;position:sticky;top:0;background:var(--bg);z-index:3;text-align:left;color:var(--muted);font-size:12px;font-weight:600;border-bottom:1px solid var(--line)}
+.list th,.list td{padding:0 10px;text-align:left}
+.list th:nth-child(1){width:46px}
+.list th:nth-child(2){width:104px}
+.list th:nth-child(3){width:auto}
+.list th:nth-child(4){width:88px}
+.list th:nth-child(5){width:91px}
+.list th:nth-child(6){width:115px}
+.list th:nth-child(7){width:76px}
+.list th:nth-child(8){width:36px}
+.list th:first-child,.list td:first-child{padding-left:12px;padding-right:5px}
+.list th:nth-child(2),.list td:nth-child(2){padding-left:4px;padding-right:7px}
+.list td:last-child{color:#9b9da3;padding:0 8px;text-align:center;text-overflow:clip}
+.group td{height:39px;background:#fafafb;font-weight:650;color:#535760;border-bottom:1px solid var(--line)}
+.group-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;width:100%}
+.group-toggle{display:flex;gap:7px;align-items:center;min-height:35px;text-align:left;flex:1;min-width:0}
+.group-toggle svg{width:15px;height:15px}
+.group small{color:var(--quiet);font-weight:500;min-width:15px;font-size:12px}
+.group.state-1 .group-toggle{color:var(--blue)}
+.group .group-add{width:30px;height:30px;margin-right:3px}
+.group .group-add svg{width:16px;height:16px}
+.task{cursor:pointer}
+.task td{height:var(--row-height);border-bottom:1px solid #eff0f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;transition:background .13s ease}
+.task:hover td{background:var(--hover)}
+.task.chosen td,.task.chosen:hover td{background:var(--selected)}
+.task-title{font-size:15px;font-weight:500;line-height:1.45;display:block;overflow:hidden;text-overflow:ellipsis}
+.key{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.check{height:32px;width:32px;display:grid;place-items:center;position:relative;color:white;border-radius:8px;transition:background .15s,transform .18s var(--ease)}
+.check::before{content:"";position:absolute;width:17px;height:17px;border:1.4px solid #858a93;border-radius:5px;background:#fff}
+.check.done::before{background:var(--green);border-color:var(--green)}
+.check svg{position:relative;width:13px;height:13px;z-index:1;stroke-width:2}
+.status,.status-control{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:7px;padding:5px 8px;font-size:13px;font-weight:620;min-height:27px;white-space:nowrap;line-height:1.2}
+.status.s0,.status-control.s0{background-color:#eff0f2;color:#555a64}
+.status.s1,.status-control.s1{background-color:var(--blue);color:#fff}
+.status.s2,.status-control.s2{background-color:#fff0d9;color:#80500a}
+.status.s3,.status-control.s3{background-color:#e7f3eb;color:var(--green)}
+.status-control{appearance:none;border:0;cursor:pointer;padding:5px 22px 5px 8px;max-width:94px;min-width:79px;text-align:left;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23595e66' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:calc(100% - 5px) center;transition:filter .15s,transform .18s var(--ease)}
+.status-control.s1{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='m6 8 4 4 4-4'/%3E%3C/svg%3E")}
+.status-control option{background:white;color:var(--text)}
+.priority{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.priority svg{width:15px;height:15px}
+.priority.high{color:#a53e31}
+.priority.normal{color:#646971}
+.priority.low{color:#286984}
+.due{font-size:13px;font-variant-numeric:tabular-nums}
+.overdue{color:var(--danger);font-weight:600}
+.row-add td{height:41px;color:var(--muted);border-bottom:1px solid var(--line)}
+.row-add button{padding:8px;display:flex;align-items:center;gap:7px;border-radius:7px}
+.row-add svg{width:14px;height:14px}
+.project{display:flex;align-items:center;gap:6px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.empty{padding:76px 24px;text-align:center;color:var(--muted);font-size:14px}
+.board{display:flex;gap:12px;height:100%;padding:14px var(--page-inset) 18px;align-items:stretch;width:max-content;min-width:100%;min-height:300px}
+.column{width:278px;background:#f6f6f7;border:1px solid #eeeff1;border-radius:11px;display:flex;flex-direction:column;min-height:0}
+.column[data-drop="1"]{background:#eef3fd;border-color:#dae4fb}
+.column h3{font-size:13px;margin:0;padding:12px;display:flex;align-items:center;gap:8px;flex:none;font-weight:600}
+.column h3 .icon{margin-left:auto;width:30px;height:30px}
+.column .cards{overflow-y:auto;flex:1;min-height:60px;padding:0 8px 12px;scrollbar-width:thin;overscroll-behavior:contain}
+.column.dragover{outline:2px dashed #7397eb;outline-offset:-4px}
+.boardcard{background:white;border:1px solid #e2e4e8;border-radius:9px;margin-bottom:7px;padding:13px 12px;cursor:grab;transition:box-shadow .2s var(--ease),transform .2s var(--ease),border-color .15s ease}
+.boardcard:active{cursor:grabbing}
+.boardcard.chosen{outline:2px solid #a1b7ec;outline-offset:-2px}
+.boardcard strong{display:block;font-size:15px;font-weight:500;line-height:1.55;margin:6px 0 14px;overflow-wrap:anywhere;line-break:strict}
+.boardcard .bottom{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.calendar{min-width:910px;padding:0 var(--page-inset) 20px}
+.weekheader{display:flex;align-items:center;gap:8px;padding:12px 0;position:sticky;top:0;background:white;z-index:2}
+.weekheader strong{font-size:15px;font-weight:620;white-space:nowrap}
+.days{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:490px}
+.day{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0;padding:8px}
+.dayhead{height:45px;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.dayhead b{font-size:19px;color:var(--text);font-weight:600;width:33px;height:33px;display:grid;place-items:center}
+.day.today .dayhead b{background:var(--ink);color:#fff;border-radius:50%}
+.dayhead .icon{margin-left:auto;width:30px;height:30px}
+.event{display:block;width:100%;text-align:left;padding:9px;background:#f2f3f5;border-left:3px solid #a6aab2;border-radius:6px;margin:0 0 7px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;line-break:strict;transition:background .15s,transform .18s var(--ease)}
+.event.state-1{background:var(--blue-soft);color:#17459f;border-color:var(--blue)}
+.event.state-2{background:#fff0d9;border-color:#b57d20;color:#80500a}
+.event.state-3{background:#e7f3eb;border-color:#538767;color:var(--green)}
+.event .key{color:inherit;font-size:12px;margin-top:3px}
+.drawer{width:392px;flex:none;border-left:1px solid var(--line);background:white;display:flex;flex-direction:column;min-height:0;animation:slidein .2s var(--ease)}
+.drawerhead{display:flex;align-items:center;padding:11px 20px;border-bottom:1px solid var(--line);gap:7px}
+.drawerbody{padding:22px;overflow-y:auto;flex:1;overscroll-behavior:contain}
+.field{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;align-items:center;margin:0 0 15px}
+.field label{color:var(--muted);font-size:13px}
+.field input,.field select,.field textarea,.edit-title,.forminput{min-width:0;border:1px solid var(--line);padding:10px 11px;border-radius:9px;background:white;width:100%;font-size:16px}
+.field select,.forminput:is(select){appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%2364686f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='m6 8 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:calc(100% - 10px) center;padding-right:29px}
+.field select.status.s1{background-color:var(--blue-soft);color:#17459f;border-color:#c6d7fa;font-size:15px;min-height:42px}
+.field select.status{font-size:15px;display:block;line-height:1.5;min-height:42px}
+.edit-title{font-size:20px;font-weight:620;margin-bottom:24px;line-height:1.5;resize:vertical}
+.desc{margin:24px 0 9px;font-weight:600}
+.drawer textarea:not(.edit-title){width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:120px;resize:vertical;font-size:16px;line-height:1.5}
+.drawerfoot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.danger{color:var(--danger)}
+.modal{border:1px solid var(--line);border-radius:18px;padding:0;width:min(480px,calc(100% - 24px));box-shadow:var(--shadow);max-height:calc(100dvh - 32px)}
+.modal::backdrop{background:#1b1d2255;backdrop-filter:blur(2px)}
+.modal form{padding:24px}
+.modal h2{margin:0 0 20px;font-size:22px;font-weight:650}
+.modal label{display:block;font-size:13px;margin:12px 0 6px;color:var(--muted)}
+.modal .actions{justify-content:flex-end;margin-top:23px}
+.modal .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:999px;padding:12px 16px;z-index:20;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;white-space:nowrap;font-size:14px}
+.toast button{color:white;text-decoration:underline;padding:3px 6px}
+.mobile-only{display:none}
+.footnote{font-size:12px;padding:10px var(--page-inset);color:var(--muted);border-top:1px solid var(--line);display:flex;justify-content:space-between;flex:none;gap:8px;background:#fff}
+.overlay{display:none}
+@keyframes slidein{from{transform:translateX(15px);opacity:.65}to{transform:translateX(0);opacity:1}}
+@media(hover:hover) and (pointer:fine){
+  .primary:hover{transform:scale(1.06);background:#101113;box-shadow:0 5px 14px #17191d22}
+  .icon:hover{transform:scale(1.11);background:#eceef1}
+  .check:hover{background:#e3e6eb;transform:scale(1.08)}
+  .pill:hover{background:#f7f8f9;border-color:#d7d9de}
+  .status-control:hover{filter:brightness(.96);transform:scale(1.035)}
+  .boardcard:hover{transform:translateY(-2px) scale(1.014);position:relative;z-index:1;box-shadow:0 5px 12px #141b2a13;border-color:#c9ced8}
+  .event:hover{transform:translateY(-1px);filter:brightness(.98)}
+  .row-add button:hover{background:var(--hover)}
+}
+.primary:active,.icon:active,.check:active,.status-control:active,.boardcard:active{transform:scale(.97)}
+@media(min-width:1000px){
+  .view::-webkit-scrollbar,.cards::-webkit-scrollbar{width:9px;height:9px}
+  .view::-webkit-scrollbar-thumb,.cards::-webkit-scrollbar-thumb{background:#c9cbd1;border:2px solid #fff;border-radius:9px}
+}
+@media(max-width:1439px){
+  .drawer{position:fixed;right:0;top:0;bottom:0;z-index:8;box-shadow:var(--shadow);width:min(420px,100vw)}
+  .overlay.show{display:block;position:fixed;inset:0;background:#15192325;z-index:7}
+}
+@media(max-width:900px){
+  .app{grid-template-columns:184px minmax(0,1fr)}
+  .side{padding:16px 9px}
+  :root{--page-inset:18px}
+}
+@media(max-width:640px){
+  :root{--page-inset:14px;--row-height:53px}
+  .app{display:block}
+  .main{height:100%}
+  .side{display:none;position:fixed;inset:0 auto 0 0;width:252px;z-index:10;box-shadow:var(--shadow);padding-top:max(16px,env(safe-area-inset-top))}
+  .side.open{display:flex}
+  .mobile-only{display:inline-flex}
+  .top{min-height:62px;padding:9px 12px 7px;gap:8px}
+  .top h1{font-size:20px}
+  .top .inline{gap:5px}
+  .top .icon{width:34px;height:36px}
+  .top .primary{padding:9px 12px;min-height:37px}
+  .tabs{gap:20px}
+  .tab{padding:10px 0 11px;font-size:13px;gap:5px}
+  .toolbar{padding:9px var(--page-inset) 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .search{width:100%;grid-column:1/-1;min-height:40px}
+  .search input{font-size:16px}
+  .search kbd{display:none}
+  .toolbar .pill{padding:6px 8px;min-width:0;gap:0;font-size:13px;min-height:36px}
+  .toolbar .pill span{display:none}
+  .toolbar .pill select{width:100%;max-width:none;min-width:0;padding-right:14px}
+  .toolbar .spacer{display:none}
+  .toolbar #groupWrap{margin-left:0}
+  .view{scrollbar-width:thin}
+  .list{width:calc(100vw + 386px);min-width:0}
+  .list th:nth-child(1){width:36px}
+  .list th:nth-child(2){width:94px}
+  .list th:nth-child(3){width:calc(100vw - 130px)}
+  .list th:nth-child(4){width:78px}
+  .list th:nth-child(5){width:80px}
+  .list th:nth-child(6){width:116px}
+  .list th:nth-child(7){width:82px}
+  .list th:nth-child(8){width:30px}
+  .list th:first-child,.list td:first-child{padding-left:7px;padding-right:3px}
+  .list th:nth-child(3),.list td:nth-child(3){padding-left:2px;padding-right:6px}
+  .task-title{font-size:14px;white-space:normal;overflow-wrap:anywhere;line-break:strict;text-wrap:balance;padding-block:8px}
+  .group-bar{max-width:calc(100vw - 24px)}
+  .group .group-add{margin-right:0}
+  .board{padding:12px var(--page-inset);gap:10px}
+  .column{width:min(290px,calc(100vw - 54px))}
+  .footnote{padding:8px 14px max(8px,env(safe-area-inset-bottom));font-size:11px}
+  .drawer{width:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .drawerbody{padding:18px}
+  .toast{max-width:calc(100% - 24px);font-size:13px;bottom:calc(15px + env(safe-area-inset-bottom))}
+  .calendar{padding:0 12px 14px}
+}
+@media(max-width:350px){.top h1{font-size:18px}.tabs{gap:14px}.tab{font-size:12px}.toolbar .pill{font-size:12px;padding-inline:5px}.modal form{padding:18px}.field{grid-template-columns:80px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .primary:hover,.icon:hover,.check:hover,.status-control:hover,.boardcard:hover,.event:hover,.primary:active,.icon:active,.check:active,.status-control:active,.boardcard:active{transform:none}
+}
+</style></head><body><div class="app"><aside class="side" id="side"><div class="brand"><span class="mark" id="logo"></span>Focus</div><div id="nav"></div><div class="sidefoot"><details class="data-menu"><summary><span id="dataIcon"></span>データ管理<span id="dataChevron" class="data-chevron"></span></summary><button class="nav" id="clearSamples">サンプルを削除</button><button class="nav" id="exportBtn"><span id="exportIcon"></span>データを書き出す</button><button class="nav" id="importBtn"><span id="importIcon"></span>データを読み込む</button><input type="file" id="importFile" accept="application/json" hidden></details></div></aside><main class="main"><header class="top"><div class="inline"><button class="icon mobile-only" id="menuBtn" aria-label="メニュー"></button><h1 id="heading">すべてのタスク</h1></div><div class="topactions"><button class="primary" id="addBtn"></button></div></header><section class="header"><div class="tabs" id="tabs"></div></section><div class="toolbar"><div class="search"><span id="searchIcon"></span><input id="query" placeholder="タスクを検索" aria-label="タスクを検索"><kbd id="searchHint">Ctrl K</kbd></div><label class="pill" id="filterWrap"><span id="filterIcon"></span><select id="statusFilter" aria-label="ステータスで絞り込む"><option value="">ステータス</option></select></label><label class="pill"><span id="priorityIcon"></span><select id="priorityFilter" aria-label="優先度で絞り込む"><option value="">優先度</option><option value="high">高</option><option value="normal">中</option><option value="low">低</option></select></label><div class="spacer"></div><label class="pill" id="groupWrap"><span id="groupIcon"></span><select id="groupBy" aria-label="グループ化"><option value="status">ステータス別</option><option value="project">プロジェクト別</option><option value="none">グループなし</option></select></label></div><div class="workspace"><div class="view" id="view" tabindex="0" aria-label="タスク一覧"></div><aside id="drawer" class="drawer" role="dialog" aria-label="タスク詳細" hidden></aside></div><footer class="footnote"><span id="resultCount"></span><span id="saveState">この端末に保存</span></footer></main></div><div class="overlay" id="overlay"></div><dialog class="modal" id="modal" aria-labelledby="createHeading"><form id="newForm"><h2 id="createHeading">タスクを作成</h2><label for="newTitle">タスク名</label><input class="forminput" id="newTitle" name="title" required maxlength="200" placeholder="何をする？"><div class="fields"><div><label for="newProject">プロジェクト</label><select class="forminput" id="newProject" name="project"></select></div><div><label for="newStatus">ステータス</label><select class="forminput" id="newStatus" name="status"></select></div><div><label for="newPriority">優先度</label><select class="forminput" id="newPriority" name="priority"><option value="normal">中</option><option value="high">高</option><option value="low">低</option></select></div><div><label for="newDue">期限</label><input class="forminput" id="newDue" type="date" name="due"></div></div><label for="newDesc">メモ</label><textarea class="forminput" id="newDesc" name="desc" rows="3" placeholder="必要に応じて記入"></textarea><div class="actions"><button type="button" class="pill" id="cancelBtn">キャンセル</button><button type="submit" class="primary">作成</button></div></form></dialog><div class="toast" id="toast" role="status" hidden></div><script>
+'use strict';const $=id=>document.getElementById(id);const icons={logo:'<path d="M6 7h12M6 12h9M6 17h5"/>',list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',board:'<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="14" rx="1"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',today:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="12" cy="15" r="1.5"/>',inbox:'<path d="M4 4h16l2 10v6H2v-6zM2 14h6l2 3h4l2-3h6"/>',check:'<path d="m5 12 4 4L19 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',filter:'<path d="M4 7h16M7 12h10M10 17h4"/>',group:'<rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/>',high:'<path d="m5 14 7-7 7 7M5 19l7-7 7 7"/>',normal:'<path d="M5 9h14M5 15h14"/>',low:'<path d="m5 9 7 7 7-7"/>',chevron:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',left:'<path d="m15 6-6 6 6 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',settings:'<path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="9" cy="18" r="2" fill="white"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[n]||''}</svg>`;const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const statuses=['未着手','対応中','確認待ち','完了'];const projects=[{id:'work',name:'仕事',color:'#648aab'},{id:'life',name:'生活',color:'#8aa27a'},{id:'growth',name:'学習・成長',color:'#b49b73'},{id:'other',name:'未分類',color:'#a3a7a1'}];const pnames={high:'高',normal:'中',low:'低'};const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const today=dateKey(new Date());const offset=n=>{const d=new Date();d.setDate(d.getDate()+n);return dateKey(d)};const fmt=s=>s?`${Number(s.slice(5,7))}/${Number(s.slice(8,10))}`:'—';const pid=id=>projects.find(p=>p.id===id)||projects[3];const store='focus-personal-v1';const sample=[['週次の優先順位を整理する','work',1,'high',0],['打ち合わせの論点をまとめる','work',1,'normal',1],['レビュー依頼の確認','work',2,'high',1],['来週の作業予定を組む','work',0,'normal',3],['資料の下書きを仕上げる','work',0,'high',2],['タスク管理の運用を見直す','growth',1,'normal',2],['技術記事を1本読む','growth',0,'low',4],['学習メモを整理する','growth',0,'normal',5],['週末の予定を決める','life',0,'normal',2],['買い物リストを更新する','life',0,'low',0],['必要な手続きの確認','life',2,'normal',3],['今週の振り返りを書く','growth',0,'normal',6],['参考資料を収集する','work',3,'normal',-1],['定例のアジェンダを準備する','work',3,'normal',-1],['今月の支出を確認する','life',3,'low',-2]];let state={tasks:sample.map((x,i)=>({id:'T-'+(101+i),title:x[0],project:x[1],status:x[2],priority:x[3],due:offset(x[4]),desc:'',sample:true})),next:116,scope:'all',mode:'list',group:'status'};let storageOK=true;try{const raw=localStorage.getItem(store);if(raw){const s=JSON.parse(raw);if(Array.isArray(s.tasks))state={...state,...s}}}catch(e){storageOK=false}let selected=null,query='',sf='',pf='',week=0,collapsed=new Set(),undoTimer,positions={},dragID=null;function save(){try{localStorage.setItem(store,JSON.stringify(state));$('saveState').textContent='この端末に保存'}catch(e){storageOK=false;$('saveState').textContent='保存できません · 書き出してください'}}if(!storageOK)$('saveState').textContent='保存できません · 書き出してください';function statusChip(s){return `<span class="status s${s}">${esc(statuses[s])}</span>`}function statusControl(t){return `<select class="status-control s${t.status}" data-inline-status="${t.id}" aria-label="${esc(t.title)}のステータス">${statuses.map((s,i)=>`<option value="${i}" ${t.status===i?'selected':''}>${esc(s)}</option>`).join('')}</select>`}function priority(p){return `<span class="priority ${p}">${ic(p)}${pnames[p]}</span>`}function dot(p){return `<span class="dot" style="background:${p.color}"></span>`}function project(id){let p=pid(id);return `<span class="project">${dot(p)}${esc(p.name)}</span>`}function scoped(t){return state.scope==='all'||(state.scope==='today'&&t.status!==3&&t.due&&t.due<=today)||(state.scope==='done'&&t.status===3)||t.project===state.scope}function filtered(){return state.tasks.filter(t=>scoped(t)&&(!query||[t.title,t.id,t.desc,pid(t.project).name].join(' ').toLowerCase().includes(query.toLowerCase()))&&(sf===''||t.status===Number(sf))&&(!pf||t.priority===pf))}function scopeName(){return ({all:'すべてのタスク',today:'今日',done:'完了済み'})[state.scope]||pid(state.scope).name}function nav(){const entries=[['all','inbox','すべてのタスク'],['today','today','今日'],['done','check','完了済み']];let n=entries.map(([id,i,label])=>`<button class="nav ${state.scope===id?'active':''}" data-scope="${id}">${ic(i)}${label}<span class="count">${state.tasks.filter(t=>id==='all'?true:id==='today'?t.status!==3&&t.due&&t.due<=today:t.status===3).length}</span></button>`).join('');n+='<div class="section">プロジェクト</div>'+projects.map(p=>`<button class="nav ${state.scope===p.id?'active':''}" data-scope="${p.id}">${dot(p)}${p.name}<span class="count">${state.tasks.filter(t=>t.project===p.id).length}</span></button>`).join('');$('nav').innerHTML=n}function tabs(){$('tabs').innerHTML=[['list','list','一覧'],['board','board','ボード'],['calendar','calendar','週間カレンダー']].map(([id,i,label])=>`<button class="tab ${state.mode===id?'active':''}" data-mode="${id}" aria-pressed="${state.mode===id}">${ic(i)}${label}</button>`).join('');$('groupWrap').style.display=state.mode==='list'?'':'none'}function row(t){return `<tr class="task ${selected===t.id?'chosen':''}" data-task="${t.id}" tabindex="0" aria-label="${esc(t.title)}"><td><button class="check ${t.status===3?'done':''}" data-complete="${t.id}" aria-label="${t.status===3?'未完了に戻す':'完了にする'}">${t.status===3?ic('check'):''}</button></td><td>${statusControl(t)}</td><td><span class="task-title" title="${esc(t.title)}">${esc(t.title)}</span></td><td>${priority(t.priority)}</td><td class="due ${t.due&&t.due<today&&t.status!==3?'overdue':''}">${fmt(t.due)}</td><td>${project(t.project)}</td><td class="key">${t.id}</td><td>${ic('chevron')}</td></tr>`}function groups(ts){if(state.group==='none')return [['all','',ts]];if(state.group==='project')return projects.map(p=>[p.id,p.name,ts.filter(t=>t.project===p.id)]);return [1,2,0,3].map(i=>[String(i),statuses[i],ts.filter(t=>t.status===i)])}function list(ts){return `<table class="list"><thead><tr><th aria-label="完了"></th><th>ステータス</th><th>タスク名</th><th>優先度</th><th>期限</th><th>プロジェクト</th><th>キー</th><th></th></tr></thead><tbody>${groups(ts).map(([key,label,arr])=>`${label?`<tr class="group ${state.group==='status'?'state-'+key:''}"><td colspan="8"><div class="group-bar"><button class="group-toggle" data-collapse="${key}" aria-expanded="${!collapsed.has(key)}">${ic(collapsed.has(key)?'chevron':'down')}${esc(label)} <small>${arr.length}</small></button><button class="icon group-add" data-add-group="${key}" aria-label="${esc(label)}にタスクを追加" title="${esc(label)}にタスクを追加">${ic('plus')}</button></div></td></tr>`:''}${collapsed.has(key)?'':arr.map(row).join('')+(!label?`<tr class="row-add"><td colspan="8"><button data-add-group="${key}">${ic('plus')}タスクを追加</button></td></tr>`:'')}`).join('')}</tbody></table>`}function board(ts){return `<div class="board">${statuses.map((s,i)=>{let arr=ts.filter(t=>t.status===i);return `<section class="column" data-drop="${i}"><h3>${statusChip(i)}<span class="muted">${arr.length}</span><button class="icon" data-add-status="${i}" aria-label="${s}に追加">${ic('plus')}</button></h3><div class="cards">${arr.map(t=>`<article class="boardcard state-${t.status} ${selected===t.id?'chosen':''}" data-task="${t.id}" draggable="true" tabindex="0"><span class="key">${t.id} · ${esc(pid(t.project).name)}</span><strong>${esc(t.title)}</strong><div class="bottom">${priority(t.priority)}<span class="due ${t.due&&t.due<today&&t.status!==3?'overdue':''}">${fmt(t.due)}</span></div></article>`).join('')}<button class="nav" data-add-status="${i}">${ic('plus')}追加</button></div></section>`}).join('')}</div>`}function calendar(ts){let start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7)+7*week);let ds=Array.from({length:7},(_,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return d});return `<div class="calendar"><div class="weekheader"><button class="icon" data-week="-1" aria-label="前の週">${ic('left')}</button><strong>${start.getFullYear()}年 ${fmt(dateKey(ds[0]))} – ${fmt(dateKey(ds[6]))}</strong><button class="icon" data-week="1" aria-label="次の週">${ic('chevron')}</button><button class="pill" data-week="0">今週</button><div class="spacer"></div><span class="muted">期限なし ${ts.filter(t=>!t.due).length}件</span></div><div class="days">${ds.map((d,i)=>{let k=dateKey(d);return `<div class="day ${k===today?'today':''}"><div class="dayhead"><b>${d.getDate()}</b>${'月火水木金土日'[i]}<button class="icon" data-add-date="${k}" aria-label="${fmt(k)}に追加">${ic('plus')}</button></div>${ts.filter(t=>t.due===k).map(t=>`<button class="event state-${t.status}" data-task="${t.id}">${esc(t.title)}<span class="key" style="display:block">${esc(statuses[t.status])}</span></button>`).join('')}</div>`}).join('')}</div></div>`}function render(keep=true){let v=$('view'),x=keep?v.scrollLeft:0,y=keep?v.scrollTop:0;let col=Array.from(v.querySelectorAll('.cards')).map(c=>c.scrollTop);nav();tabs();$('clearSamples').hidden=!state.tasks.some(t=>t.sample);$('heading').textContent=scopeName();$('groupBy').value=state.group;let ts=filtered();v.innerHTML=!ts.length&&(query||sf!==''||pf)?'<div class="empty">条件に一致するタスクがありません</div>':state.mode==='list'?list(ts):state.mode==='board'?board(ts):calendar(ts);v.scrollLeft=x;v.scrollTop=y;v.querySelectorAll('.cards').forEach((c,i)=>c.scrollTop=col[i]||0);$('resultCount').textContent=`${ts.length}件のタスク · ${ts.filter(t=>t.status===3).length}件完了`;if(selected&&!state.tasks.some(t=>t.id===selected))closeDrawer();save()}function showToast(msg,undo){clearTimeout(undoTimer);let t=$('toast');t.textContent=msg;if(undo){let b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{undo();t.hidden=true};t.append(b)}t.hidden=false;undoTimer=setTimeout(()=>t.hidden=true,5500)}function update(id,patch,msg){let t=state.tasks.find(t=>t.id===id);if(!t)return;let old=Object.fromEntries(Object.keys(patch).map(k=>[k,t[k]]));Object.assign(t,patch);render();if(selected===id)redrawDrawer();if(msg)showToast(msg,()=>{Object.assign(t,old);render();if(selected===id)redrawDrawer()})}function focusVisible(el){let view=$('view');if(el){let r=el.getBoundingClientRect(),v=view.getBoundingClientRect();if(r.top>=v.top+39&&r.bottom<=v.bottom&&r.left>=v.left&&r.right<=v.right){el.focus({preventScroll:true});return}}view.focus({preventScroll:true})}function syncDrawerMode(){let isModal=!!selected&&innerWidth<=1439;let d=$('drawer');$('overlay').classList.toggle('show',isModal||$('side').classList.contains('open'));for(let el of document.querySelectorAll('.side,.top,.header,.toolbar,.view,.footnote'))el.inert=isModal;if(isModal)d.setAttribute('aria-modal','true');else d.removeAttribute('aria-modal');let t=$('toast');if(t)(isModal?d:document.body).append(t)}function closeDrawer(restore=true){let old=selected;selected=null;syncDrawerMode();$('drawer').hidden=true;$('drawer').style.display='none';$('overlay').classList.remove('show');render();if(restore&&old)focusVisible($('view').querySelector('[data-task="'+old+'"]'))}function openDrawer(id){selected=id;render();drawDrawer();syncDrawerMode();$('drawerClose').focus({preventScroll:true})}function redrawDrawer(){let active=document.activeElement,activeId=$('drawer').contains(active)?active.id:null;drawDrawer();syncDrawerMode();if(activeId){let f=$(activeId);if(f)f.focus({preventScroll:true})}}function drawDrawer(){let t=state.tasks.find(t=>t.id===selected);if(!t)return;let d=$('drawer'),toast=$('toast');if(toast&&d.contains(toast))document.body.append(toast);d.hidden=false;d.style.display='flex';d.innerHTML=`<div class="drawerhead"><span class="key">${t.id}</span><div class="spacer"></div><button class="icon" id="drawerClose" aria-label="閉じる">${ic('close')}</button></div><div class="drawerbody"><textarea class="edit-title" id="editTitle" aria-label="タスク名" rows="2" maxlength="200">${esc(t.title)}</textarea><div class="field"><label for="editStatus">ステータス</label><select id="editStatus" class="status s${t.status}">${statuses.map((s,i)=>`<option value="${i}" ${i===t.status?'selected':''}>${s}</option>`).join('')}</select></div><div class="field"><label for="editPriority">優先度</label><select id="editPriority">${Object.entries(pnames).map(([k,v])=>`<option value="${k}" ${k===t.priority?'selected':''}>${v}</option>`).join('')}</select></div><div class="field"><label for="editDue">期限</label><input type="date" id="editDue" value="${esc(t.due)}"></div><div class="field"><label for="editProject">プロジェクト</label><select id="editProject">${projects.map(p=>`<option value="${p.id}" ${p.id===t.project?'selected':''}>${p.name}</option>`).join('')}</select></div><div class="desc">メモ</div><textarea id="editDesc" aria-label="メモ" placeholder="メモを入力">${esc(t.desc)}</textarea></div><div class="drawerfoot"><button class="icon danger" id="deleteTask" aria-label="削除">${ic('trash')}</button><button class="primary" id="toggleDone">${ic('check')}${t.status===3?'未完了に戻す':'完了にする'}</button></div>`;$('drawerClose').onclick=()=>closeDrawer();$('toggleDone').onclick=()=>update(t.id,{status:t.status===3?0:3},'ステータスを更新しました');$('deleteTask').onclick=()=>{if(!confirm('このタスクを削除しますか？'))return;let i=state.tasks.indexOf(t);state.tasks.splice(i,1);closeDrawer();showToast('タスクを削除しました',()=>{state.tasks.splice(i,0,t);render()})};[['editStatus','status',Number],['editPriority','priority',String],['editDue','due',String],['editProject','project',String]].forEach(([id,k,fn])=>$(id).onchange=e=>update(t.id,{[k]:fn(e.target.value)}));$('editTitle').oninput=e=>{if(e.target.value.trim()){t.title=e.target.value;render()}};$('editTitle').onblur=e=>{if(!e.target.value.trim())e.target.value=t.title};$('editDesc').oninput=e=>{t.desc=e.target.value;save()}}function newTask(opts={}){$('newForm').reset();$('newProject').innerHTML=projects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');$('newStatus').innerHTML=statuses.map((s,i)=>`<option value="${i}">${s}</option>`).join('');$('newProject').value=opts.project|| (projects.some(p=>p.id===state.scope)?state.scope:'work');$('newStatus').value=opts.status??(state.scope==='done'?3:0);$('newDue').value=opts.due|| (state.scope==='today'?today:'');$('modal').showModal();$('newTitle').focus()}$('newForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),title=String(f.get('title')).trim();if(!title)return;let t={id:'T-'+state.next++,title,project:f.get('project'),status:Number(f.get('status')),priority:f.get('priority'),due:f.get('due'),desc:f.get('desc')};state.tasks.push(t);$('modal').close();if(!scoped(t)){state.scope='all'}query='';sf='';pf='';$('query').value='';$('statusFilter').value='';$('priorityFilter').value='';collapsed.clear();openDrawer(t.id);showToast('タスクを作成しました')};$('cancelBtn').onclick=()=>$('modal').close();$('modal').addEventListener('click',e=>{if(e.target===$('modal')){let r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close()}});$('nav').onclick=e=>{let b=e.target.closest('[data-scope]');if(!b)return;positions[state.scope+state.mode]=[$('view').scrollLeft,$('view').scrollTop];state.scope=b.dataset.scope;collapsed.clear();closeDrawer(false);render(false);let pos=positions[state.scope+state.mode];if(pos){$('view').scrollLeft=pos[0];$('view').scrollTop=pos[1]}$('side').classList.remove('open');$('overlay').classList.remove('show')};$('tabs').onclick=e=>{let b=e.target.closest('[data-mode]');if(!b)return;positions[state.scope+state.mode]=[$('view').scrollLeft,$('view').scrollTop];state.mode=b.dataset.mode;render(false);let p=positions[state.scope+state.mode];if(p){$('view').scrollLeft=p[0];$('view').scrollTop=p[1]}};$('view').addEventListener('change',e=>{if(e.target.matches('[data-inline-status]')){let id=e.target.dataset.inlineStatus;let status=Number(e.target.value);update(id,{status},statuses[status]+'に変更しました');focusVisible($('view').querySelector('[data-inline-status="'+id+'"]'))}});$('view').onclick=e=>{if(e.target.closest('[data-inline-status]'))return;let b=e.target.closest('[data-complete],[data-collapse],[data-add-group],[data-add-status],[data-add-date],[data-week],[data-task]');if(!b)return;let d=b.dataset;if(d.complete){let t=state.tasks.find(t=>t.id===d.complete);update(t.id,{status:t.status===3?0:3},t.status===3?'未完了に戻しました':'完了しました')}else if(d.collapse!==undefined){collapsed.has(d.collapse)?collapsed.delete(d.collapse):collapsed.add(d.collapse);render()}else if(d.addGroup!==undefined)newTask(state.group==='status'?{status:Number(d.addGroup)}:state.group==='project'?{project:d.addGroup}:{});else if(d.addStatus!==undefined)newTask({status:Number(d.addStatus)});else if(d.addDate)newTask({due:d.addDate});else if(d.week!==undefined){week=d.week==='0'?0:week+Number(d.week);render()}else if(d.task)openDrawer(d.task)};$('view').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-task]'))openDrawer(e.target.dataset.task)});$('view').addEventListener('dragstart',e=>{let t=e.target.closest('[data-task]');if(t){dragID=t.dataset.task;e.dataTransfer.setData('text/plain',dragID);e.dataTransfer.effectAllowed='move'}});$('view').addEventListener('dragover',e=>{let c=e.target.closest('[data-drop]');if(c&&dragID){e.preventDefault();e.dataTransfer.dropEffect='move';c.classList.add('dragover')}});$('view').addEventListener('dragleave',e=>{let c=e.target.closest('[data-drop]');if(c&&!c.contains(e.relatedTarget))c.classList.remove('dragover')});$('view').addEventListener('drop',e=>{let c=e.target.closest('[data-drop]');if(c&&dragID){e.preventDefault();update(dragID,{status:Number(c.dataset.drop)},'ステータスを更新しました');dragID=null}});$('view').addEventListener('dragend',()=>{dragID=null;document.querySelectorAll('.dragover').forEach(c=>c.classList.remove('dragover'))});$('query').oninput=e=>{query=e.target.value;render(false)};$('statusFilter').innerHTML+=statuses.map((s,i)=>`<option value="${i}">${s}</option>`).join('');$('statusFilter').onchange=e=>{sf=e.target.value;render(false)};$('priorityFilter').onchange=e=>{pf=e.target.value;render(false)};$('groupBy').onchange=e=>{state.group=e.target.value;collapsed.clear();render(false)};$('addBtn').onclick=()=>newTask();$('menuBtn').onclick=()=>{$('side').classList.toggle('open');$('overlay').classList.toggle('show',$('side').classList.contains('open'))};$('overlay').onclick=()=>{$('side').classList.remove('open');if(selected)closeDrawer();else $('overlay').classList.remove('show')};document.addEventListener('keydown',e=>{if(e.key==='Tab'&&selected&&innerWidth<=1439&&!$('modal').open){let items=[...$('drawer').querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(el=>el.getClientRects().length),first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}}if(e.key==='Escape'&&!$('modal').open){if(selected)closeDrawer();$('side').classList.remove('open');$('overlay').classList.remove('show')}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!selected){e.preventDefault();$('query').focus()}if(e.key.toLowerCase()==='c'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!$('modal').open)newTask()});addEventListener('resize',()=>{if(innerWidth>640)$('side').classList.remove('open');syncDrawerMode()});$('clearSamples').onclick=()=>{let prev=state.tasks.slice();if(!prev.some(t=>t.sample)){showToast('サンプルはありません');return}if(!confirm('サンプルタスクだけを削除しますか？'))return;state.tasks=prev.filter(t=>!t.sample);closeDrawer();showToast('サンプルを削除しました',()=>{state.tasks.push(...prev.filter(t=>t.sample&&!state.tasks.some(x=>x.id===t.id)));render()})};$('exportBtn').onclick=()=>{let b=new Blob([JSON.stringify({version:1,tasks:state.tasks,next:state.next},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='focus-'+today+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let a=JSON.parse(await f.text());if(!Array.isArray(a.tasks)||a.tasks.some(t=>!/^T-\d+$/.test(t.id)||typeof t.title!=='string'||!t.title.trim()||!projects.some(p=>p.id===t.project)||!Number.isInteger(t.status)||t.status<0||t.status>3||!Object.hasOwn(pnames,t.priority)||typeof t.desc!=='string'||typeof t.due!=='string'||(t.due&&!/^\d{4}-\d{2}-\d{2}$/.test(t.due)))||new Set(a.tasks.map(t=>t.id)).size!==a.tasks.length)throw Error();if(confirm('現在のタスクを読み込んだデータで置き換えますか？')){state.tasks=a.tasks;state.next=Math.max(101,...a.tasks.map(t=>Number(t.id.slice(2))+1));state.scope='all';closeDrawer();showToast('データを読み込みました')}}catch(err){showToast('読み込みできません。ファイルを確認してください')}finally{e.target.value=''}};for(let [id,n] of Object.entries({logo:'logo',exportIcon:'download',importIcon:'upload',searchIcon:'search',filterIcon:'filter',priorityIcon:'normal',groupIcon:'group',dataIcon:'settings',dataChevron:'chevron',menuBtn:'menu'}))$(id).innerHTML=ic(n);$('addBtn').innerHTML=ic('plus')+'作成';$('searchHint').textContent=/Mac|iPhone|iPad/i.test(navigator.platform)?'⌘ K':'Ctrl K';$('drawer').style.display='none';render(false);
+</script></body></html>
